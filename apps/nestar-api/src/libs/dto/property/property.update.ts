@@ -1,78 +1,48 @@
-import { Field, InputType, Int } from '@nestjs/graphql';
-import { IsInt, IsNotEmpty, IsOptional, Length, Min } from 'class-validator';
-import { ObjectId } from 'mongoose';
-import { PropertyLocation, PropertyStatus, PropertyType } from '../../enums/property.enum';
+import { Field, Float, InputType } from '@nestjs/graphql';
+import { IsEnum, IsOptional, Length, Min } from 'class-validator';
+import { ProductAgeCategory, ProductColor, ProductSize, ProductStatus } from '../../enums/product.enum';
+
 
 @InputType()
-export class PropertyUpdate {
-	@IsNotEmpty()
-	@Field(() => String)
-	_id: ObjectId;
+export class UpdateProductInput {
+  @Field(() => String)
+  _id: string;
 
-	@IsOptional()
-	@Field(() => PropertyType, { nullable: true })
-	propertyType?: PropertyType;
+  @IsOptional()
+  @IsEnum(ProductAgeCategory)
+  @Field(() => ProductAgeCategory, { nullable: true })
+  productAgeCategory?: ProductAgeCategory;
 
-	@IsOptional()
-	@Field(() => PropertyStatus, { nullable: true })
-	propertyStatus?: PropertyStatus;
+  @IsOptional()
+  @IsEnum(ProductStatus)
+  @Field(() => ProductStatus, { nullable: true })
+  productStatus?: ProductStatus;
 
-	@IsOptional()
-	@Field(() => PropertyLocation, { nullable: true })
-	propertyLocation?: PropertyLocation;
+  @IsOptional()
+  @IsEnum(ProductColor)
+  @Field(() => ProductColor, { nullable: true })
+  productColor?: ProductColor;
 
-	@IsOptional()
-	@Length(3, 100)
-	@Field(() => String, { nullable: true })
-	propertyAddress?: string;
+  @IsOptional()
+  @IsEnum(ProductSize)
+  @Field(() => ProductSize, { nullable: true })
+  productSize?: ProductSize;
 
-	@IsOptional()
-	@Length(3, 100)
-	@Field(() => String, { nullable: true })
-	propertyTitle?: string;
+  @IsOptional()
+  @Length(2, 100)
+  @Field(() => String, { nullable: true })
+  productName?: string;
 
-	@IsOptional()
-	@Field(() => Number, { nullable: true })
-	propertyPrice?: number;
+  @IsOptional()
+  @Length(10, 1000)
+  @Field(() => String, { nullable: true })
+  productDesc?: string;
 
-	@IsOptional()
-	@Field(() => String, { nullable: true })
-	propertySquare?: string;
+  @IsOptional()
+  @Min(0)
+  @Field(() => Float, { nullable: true })
+  
+  productPrice?: number;
 
-	@IsOptional()
-	@IsInt()
-	@Min(1)
-	@Field(() => Int, { nullable: true })
-	propertyBeds?: number;
-
-	@IsOptional()
-	@IsInt()
-	@Min(1)
-	@Field(() => Int, { nullable: true })
-	propertyRooms?: number;
-
-	@IsOptional()
-	@Field(() => [String], { nullable: true })
-	propertyImages?: string[];
-
-	@IsOptional()
-	@Length(5, 500)
-	@Field(() => String, { nullable: true })
-	propertyDesc?: string;
-
-	@IsOptional()
-	@Field(() => Boolean, { nullable: true })
-	propertyBarter?: boolean;
-
-	@IsOptional()
-	@Field(() => Boolean, { nullable: true })
-	propertyRent?: boolean;
-
-	soldAt?: Date;
-
-	deletedAt?: Date;
-
-	@IsOptional()
-	@Field(() => Date, { nullable: true })
-	constructedAt?: Date;
+  soldAt?: Date; deletedAt?: Date;
 }

@@ -1,26 +1,26 @@
 import { Module } from '@nestjs/common';
-import { PropertyResolver } from './property.resolver';
-import { PropertyService } from './property.service';
+import { ProductResolver } from './product.resolver';
+import { ProductService} from './product.service';
 import { MongooseModule } from '@nestjs/mongoose';
-import PropertySchema from '../../schemas/Property.model';
 import { AuthModule } from '../auth/auth.module';
 import { ViewModule } from '../view/view.module';
 import { MemberModule } from '../member/member.module';
 import { LikeModule } from '../like/like.module';
+import ProductSchema from '../../schemas/Product.model';
 
 @Module({
   imports: [
       MongooseModule.forFeature([
         {
-          name: "Property",
-          schema: PropertySchema}]),  
+          name: "Product",
+          schema: ProductSchema}]),  
           AuthModule,
           ViewModule,
           MemberModule,
           LikeModule,
         ],
-  providers: [PropertyResolver, PropertyService],
-  exports: [PropertyService],
+  providers: [ProductResolver, ProductService],
+  exports: [ProductService],
 
 })
-export class PropertyModule {}
+export class ProductModule {}
