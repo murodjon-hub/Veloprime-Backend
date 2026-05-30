@@ -3,14 +3,14 @@ import { ObjectId } from 'bson';
 export const availableAgentSorts = ['createdAt', 'updatedAt', 'memberLikes', 'memberViews', 'memberRank'];
 export const availableMemberSorts = ['createdAt', 'updatedAt', 'memberLikes', 'memberViews'];
 
-export const availableOptions = ['propertyBarter', 'propertyRent'];
+export const availableOptions = ['productBarter', 'productRent'];
 export const availableProductSorts = [
 	'createdAt',
 	'updatedAt',
-	'propertyLikes',
-	'propertyViews',
-	'propertyRank',
-	'propertyPrice',
+	'productLikes',
+	'productViews',
+	'productRank',
+	'productPrice',
 ];
 export const availableBoardArticleSorts = ['createdAt', 'updatedAt', 'memberLikes', 'memberViews', 'memberRank'];
 export const availableCommentSorts = ['createdAt', 'updatedAt'];
@@ -19,7 +19,6 @@ export const availableCommentSorts = ['createdAt', 'updatedAt'];
 import { v4 as uuidv4 } from 'uuid';
 import * as path from 'path';
 import { T } from './types/common';
-import { pipeline } from 'stream';
 
 export const validMimeTypes = ['image/png', 'image/jpg', 'image/jpeg'];
 export const getSerialForImage = (filename: string) => {
@@ -99,6 +98,24 @@ export const shapeIntoMongoObjectId = (target: any) => {
 	return typeof target === 'string' ? new ObjectId(target) : target;
 };
 
+// Guarantees every Int counter field on a Member document is never null
+// (needed when .lean() or raw aggregation bypasses Mongoose schema defaults)
+export const memberCounterDefaults = {
+	$addFields: {
+		memberProducts:   { $ifNull: ['$memberProducts',   0] },
+		memberArticles:   { $ifNull: ['$memberArticles',   0] },
+		memberFollowers:  { $ifNull: ['$memberFollowers',  0] },
+		memberFollowings: { $ifNull: ['$memberFollowings', 0] },
+		memberPoints:     { $ifNull: ['$memberPoints',     0] },
+		memberLikes:      { $ifNull: ['$memberLikes',      0] },
+		memberViews:      { $ifNull: ['$memberViews',      0] },
+		memberComments:   { $ifNull: ['$memberComments',   0] },
+		memberRank:       { $ifNull: ['$memberRank',       0] },
+		memberWarnings:   { $ifNull: ['$memberWarnings',   0] },
+		memberBlocks:     { $ifNull: ['$memberBlocks',     0] },
+	},
+};
+
 export const lookupMember = {
 	$lookup: {
 		from: 'members',
@@ -129,17 +146,17 @@ export const lookupFollowerData = {
 export const lookupFavorite = {
 	$lookup: {
 		from: 'members',
-		localField: 'favoriteProperty.memberId',
+		localField: 'favoriteProduct.memberId',
 		foreignField: '_id',
-		as: 'favoriteProperty.memberData',
+		as: 'favoriteProduct.memberData',
 	},
 };
 
 export const lookupVisit = {
 	$lookup: {
 		from: 'members',
-		localField: 'visitedProperty.memberId',
+		localField: 'visitedProduct.memberId',
 		foreignField: '_id',
-		as: 'visitedProperty.memberData',
+		as: 'visitedProduct.memberData',
 	},
 };

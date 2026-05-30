@@ -1,5 +1,4 @@
 import { Args, Mutation, Resolver, Query } from '@nestjs/graphql';
-
 import { MemberType } from '../../libs/enums/member.enum';
 import { UseGuards } from '@nestjs/common';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -10,23 +9,22 @@ import { WithoutGuard } from '../auth/guards/without.guard';
 import { shapeIntoMongoObjectId } from '../../libs/config';
 
 import { AuthGuard } from '../auth/guards/auth.guard';
-import { Product, Products } from '../../libs/dto/property/property';
-import { AllProductInquiry, OrdinaryInquiry, ProductInput, ProductInquiry } from '../../libs/dto/property/property.input';
-import { UpdateProductInput } from '../../libs/dto/property/property.update';
+import { Product, Products } from '../../libs/dto/product/product';
+import { AllProductInquiry, OrdinaryInquiry, ProductInput, ProductInquiry } from '../../libs/dto/product/product.input';
+import { UpdateProductInput } from '../../libs/dto/product/product.update';
 import { ProductService } from './product.service';
 
 @Resolver()
 export class ProductResolver {
 	constructor(private readonly productService: ProductService) {}
 
-	@Roles(MemberType.ADMIN)
-	@UseGuards(RolesGuard)
+	@UseGuards(AuthGuard)
 	@Mutation(() => Product)
 	public async createProduct(
 		@Args('input') input: ProductInput,
 		@AuthMember('_id') memberId: ObjectId,
 	): Promise<Product> {
-		console.log('Mutation: createProperty');
+		console.log('Mutation: createProduct');
 		input.memberId = memberId;
 
 		return await this.productService.createProduct(input);
@@ -38,19 +36,19 @@ export class ProductResolver {
 		@Args('productId') input: string,
 		@AuthMember('_id') memberId: ObjectId,
 	): Promise<Product> {
-		console.log('Query: getProperty');
+		console.log('Query: getProduct');
 		const productId = shapeIntoMongoObjectId(input);
 		return await this.productService.getProduct(memberId, productId);
 	}
 
-	@Roles(MemberType.ADMIN)
+	@Roles(MemberType.MEMBER, MemberType.ADMIN)
 	@UseGuards(RolesGuard)
 	@Mutation((returns) => Product)
 	public async updateProduct(
 		@Args('input') input: UpdateProductInput,
 		@AuthMember('_id') memberId: ObjectId,
 	): Promise<Product> {
-		console.log('Mutation: updateProperty');
+		console.log('Mutation: updateProduct');
 		input._id = shapeIntoMongoObjectId(input._id);
 		return await this.productService.updateProduct(memberId, input);
 	}
@@ -88,41 +86,41 @@ export class ProductResolver {
 
 	@UseGuards(AuthGuard)
 	@Mutation(() => Product)
-	public async likeTargetProperty(
-		@Args('propertyId') input: string,
+	public async likeTargetProduct(
+		@Args('productId') input: string,
 		@AuthMember('_id') memberId: ObjectId,
 	): Promise<Product> {
-		console.log('Mutation: likeTargetProperty');
+		console.log('Mutation: likeTargetProduct');
 		const likeRefId = shapeIntoMongoObjectId(input);
-		return await this.productService.likeTargetProperty(memberId, likeRefId);
+		return await this.productService.likeTargetProduct(memberId, likeRefId);
 	}
 
 	/**ADMIN **/
 	@Roles(MemberType.ADMIN)
 	@UseGuards(RolesGuard)
 	@Query((returns) => Products)
-	public async getAllPropertiesByAdmin(
+	public async getAllProductsByAdmin(
 		@Args('input') input: AllProductInquiry,
 		@AuthMember('_id') memberId: ObjectId,
 	): Promise<Products> {
-		console.log('Query: getAllPropertiesByAdmin');
-		return await this.productService.getAllPropertiesByAdmin(input);
+		console.log('Query: getAllProductsByAdmin');
+		return await this.productService.getAllProductsByAdmin(input);
 	}
 
 	@Roles(MemberType.ADMIN)
 	@UseGuards(RolesGuard)
 	@Mutation(() => Product)
-	public async updatePropertyByAdmin(@Args('input') input: UpdateProductInput): Promise<Product> {
-		console.log('Mutation: updatePropertyByAdmin');
+	public async updateProductByAdmin(@Args('input') input: UpdateProductInput): Promise<Product> {
+		console.log('Mutation: updateProductByAdmin');
 		input._id = shapeIntoMongoObjectId(input._id);
-		return await this.productService.updatePropertyByAdmin(input);
+		return await this.productService.updateProductByAdmin(input);
 	}
 
 	@Roles(MemberType.ADMIN)
 	@UseGuards(RolesGuard)
 	@Mutation(() => Product)
-	public async removePropertyByAdmin(@Args('propertyId') input: string): Promise<Product> {
-		const propertyId = shapeIntoMongoObjectId(input);
-		return await this.productService.removePropertyByAdmin(propertyId);
+	public async removeProductByAdmin(@Args('productId') input: string): Promise<Product> {
+		const productId = shapeIntoMongoObjectId(input);
+		return await this.productService.removeProductByAdmin(productId);
 	}
 }

@@ -12,12 +12,15 @@ import {
 } from '../../libs/config';
 import { T } from '../../libs/types/common';
 import { FollowInquiry } from '../../libs/dto/follow/follow.input';
+import { NotificationService } from '../notification/notification.service';
+import { NotificationGroup, NotificationType } from '../../libs/enums/notification.enum';
 
 @Injectable()
 export class FollowService {
 	constructor(
 		@InjectModel('Follow') private readonly followModel: Model<Follower | Following>,
 		private readonly memberService: MemberService,
+		private readonly notificationService: NotificationService,
 	) {}
 
 	public async subscribe(followerId: ObjectId, followingId: ObjectId): Promise<Follower> {
@@ -32,6 +35,15 @@ export class FollowService {
 
 		await this.memberService.memberStatsEditor({ _id: followerId, targetKey: 'memberFollowings', modifier: 1 });
 		await this.memberService.memberStatsEditor({ _id: followingId, targetKey: 'memberFollowers', modifier: 1 });
+
+		// Notify the followed member (fire-and-forget)
+		this.notificationService.createNotification({
+			notificationType:  NotificationType.FOLLOW_MEMBER,
+			notificationGroup: NotificationGroup.MEMBER,
+			notificationTitle: 'Someone started following you',
+			authorId:          followerId,
+			receiverId:        followingId,
+		});
 
 		return result;
 	}

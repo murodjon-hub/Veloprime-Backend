@@ -6,20 +6,17 @@ import CommentSchema from '../../schemas/Comment.model';
 import { AuthModule } from '../auth/auth.module';
 import { MemberModule } from '../member/member.module';
 import { BoardArticleModule } from '../board-article/board-article.module';
-import { ProductModule } from '../property/product.module';
+import { ProductModule } from '../product/product.module';
+import { NotificationModule } from '../notification/notification.module';
 
 @Module({
 	imports: [
-		MongooseModule.forFeature([
-			{
-				name: 'Comment',
-				schema: CommentSchema,
-			},
-		]),
-    AuthModule,
-    MemberModule,
-    ProductModule,
-    BoardArticleModule
+		MongooseModule.forFeature([{ name: 'Comment', schema: CommentSchema }]),
+		AuthModule,
+		MemberModule,
+		ProductModule,
+		BoardArticleModule,
+		NotificationModule,
 	],
 	providers: [CommentResolver, CommentService],
 })

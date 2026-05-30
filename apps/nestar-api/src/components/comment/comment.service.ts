@@ -10,7 +10,9 @@ import { Comments, Comment } from '../../libs/dto/comment/comment';
 import { CommentUpdate } from '../../libs/dto/comment/comment.update';
 import { lookupMember } from '../../libs/config';
 import { T } from '../../libs/types/common';
-import { ProductService } from '../property/product.service';
+import { ProductService } from '../product/product.service';
+import { NotificationService } from '../notification/notification.service';
+import { NotificationGroup, NotificationType } from '../../libs/enums/notification.enum';
 
 @Injectable()
 export class CommentService {
@@ -19,6 +21,7 @@ export class CommentService {
 		private readonly memberService: MemberService,
 		private readonly productService: ProductService,
 		private readonly boardArticleService: BoardArticleService,
+		private readonly notificationService: NotificationService,
 	) {}
 
 	public async createComment(memberId: ObjectId, input: CommentInput): Promise<Comment> {
@@ -27,19 +30,31 @@ export class CommentService {
 		let result = null;
 		try {
 			result = await this.commentModel.create(input);
-		} catch (err) {
+		} catch (err: any) {
 			console.log('Error, Service.model:', err.message);
 			throw new BadRequestException(Message.CREATE_FAILED);
 		}
 
 		switch (input.commentGroup) {
-			case CommentGroup.PROPERTY:
-				await this.productService.productStatsEditor({
+			case CommentGroup.PRODUCT: {
+				const updatedProduct = await this.productService.productStatsEditor({
 					_id: input.commentRefId,
-					targetKey: 'propertyComments',
+					targetKey: 'productComments',
 					modifier: 1,
 				});
+				// Notify the product owner (fire-and-forget)
+				if (updatedProduct?.memberId) {
+					this.notificationService.createNotification({
+						notificationType:  NotificationType.COMMENT_PRODUCT,
+						notificationGroup: NotificationGroup.PRODUCT,
+						notificationTitle: 'Someone commented on your bike listing',
+						authorId:          memberId,
+						receiverId:        updatedProduct.memberId,
+						productId:         input.commentRefId,
+					});
+				}
 				break;
+			}
 			case CommentGroup.ARTICLE:
 				await this.boardArticleService.boardArticleStatsEditor({
 					_id: input.commentRefId,

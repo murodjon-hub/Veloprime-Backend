@@ -1,6 +1,15 @@
-import { Field, Int, ObjectType } from '@nestjs/graphql';
+import { Field, Float, Int, ObjectType } from '@nestjs/graphql';
 import { ObjectId } from 'mongoose';
-import { ProductStatus, ProductType, ProductAgeCategory, ProductColor, ProductSize } from '../../enums/product.enum';
+import {
+	BrakeType,
+	ProductAgeCategory,
+	ProductColor,
+	ProductCondition,
+	ProductSize,
+	ProductStatus,
+	ProductType,
+	SuspensionType,
+} from '../../enums/product.enum';
 import { Member, TotalCounter } from '../member/member';
 import { MeLiked } from '../like/like';
 
@@ -15,6 +24,9 @@ export class Product {
 	@Field(() => ProductStatus)
 	productStatus: ProductStatus;
 
+	@Field(() => ProductCondition, { nullable: true })
+	productCondition?: ProductCondition;
+
 	@Field(() => ProductAgeCategory)
 	productAgeCategory: ProductAgeCategory;
 
@@ -26,6 +38,12 @@ export class Product {
 
 	@Field(() => String)
 	productName: string;
+
+	@Field(() => String, { nullable: true })
+	productSlug?: string;
+
+	@Field(() => String, { nullable: true })
+	productBrand?: string;
 
 	@Field(() => Int)
 	productPrice: number;
@@ -39,6 +57,12 @@ export class Product {
 	@Field(() => Int)
 	productComments: number;
 
+	@Field(() => Int, { defaultValue: 0 })
+	productReviews: number;
+
+	@Field(() => Float, { defaultValue: 0 })
+	productRating: number;
+
 	@Field(() => Int)
 	productRank: number;
 
@@ -47,6 +71,31 @@ export class Product {
 
 	@Field(() => String, { nullable: true })
 	productDesc?: string;
+
+	// Bicycle specs
+	@Field(() => BrakeType, { nullable: true })
+	productBrakeType?: BrakeType;
+
+	@Field(() => SuspensionType, { nullable: true })
+	productSuspension?: SuspensionType;
+
+	@Field(() => Int, { nullable: true })
+	productGearCount?: number;
+
+	@Field(() => Float, { nullable: true })
+	productWheelSize?: number;
+
+	@Field(() => Float, { nullable: true })
+	productFrameSize?: number;
+
+	@Field(() => Float, { nullable: true })
+	productWeight?: number;
+
+	@Field(() => Int, { nullable: true })
+	productMileage?: number;
+
+	@Field(() => Int, { nullable: true })
+	productYear?: number;
 
 	@Field(() => String)
 	memberId: ObjectId;
@@ -58,18 +107,19 @@ export class Product {
 	deletedAt?: Date;
 
 	@Field(() => Date)
+	createdAt: Date;
+
+	@Field(() => Date)
 	updatedAt: Date;
-	
-	//** from agregation  */
-	
-	@Field(() => [MeLiked], {nullable: true})
+
+	// Aggregation fields
+	@Field(() => [MeLiked], { nullable: true })
 	meLiked?: MeLiked[];
 
 	@Field(() => Member, { nullable: true })
 	memberData?: Member;
-
-
 }
+
 @ObjectType()
 export class Products {
 	@Field(() => [Product])

@@ -13,7 +13,7 @@ import { MemberUpdate } from '../../libs/dto/member/member.update';
 import { getSerialForImage, shapeIntoMongoObjectId, validMimeTypes } from '../../libs/config';
 import { WithoutGuard } from '../auth/guards/without.guard';
 import { GraphQLUpload, FileUpload } from 'graphql-upload';
-import { createWriteStream } from 'fs';
+import { createWriteStream, mkdirSync } from 'fs';
 import { Message } from '../../libs/enums/common.enum';
 
 @Resolver()
@@ -40,7 +40,7 @@ export class MemberResolver {
 		return await `Hi ${memberNick}`;
 	}
 
-	@Roles(MemberType.USER, MemberType.AGENT)
+	@Roles(MemberType.USER, MemberType.MEMBER)
 	@UseGuards(RolesGuard)
 	@Query(() => String)
 	public async checkAuthRoles(@AuthMember() authMember: Member): Promise<string> {
@@ -120,16 +120,24 @@ export class MemberResolver {
 		if (!validMime) throw new Error(Message.PROVIDE_ALLOWED_FORMAT);
 
 		const imageName = getSerialForImage(filename);
-		const url = `uploads/${target}/${imageName}`;
+		const dir = `uploads/${target}`;
+		const url = `${dir}/${imageName}`;
+		mkdirSync(dir, { recursive: true });
 		const stream = createReadStream();
 
-		const result = await new Promise((resolve, reject) => {
-			stream
-				.pipe(createWriteStream(url))
-				.on('finish', async () => resolve(true))
-				.on('error', () => reject(false));
-		});
-		if (!result) throw new Error(Message.UPLOAD_FAILED);
+		try {
+			await new Promise<void>((resolve, reject) => {
+				const ws = createWriteStream(url);
+				stream
+					.on('error', (err) => { ws.destroy(); reject(err); })
+					.pipe(ws)
+					.on('finish', resolve)
+					.on('error', reject);
+			});
+		} catch (err: any) {
+			const msg = err?.message?.includes('exceeds') ? 'File too large. Maximum size is 25 MB.' : Message.UPLOAD_FAILED;
+			throw new Error(msg);
+		}
 
 		return url;
 	}
@@ -146,22 +154,25 @@ export class MemberResolver {
 		const uploadedImages = [];
 		const promisedList = files.map(async (img: Promise<FileUpload>, index: number): Promise<Promise<void>> => {
 			try {
-				const { filename, mimetype, encoding, createReadStream } = await img;
+				const { filename, mimetype, createReadStream } = await img;
 
 				const validMime = validMimeTypes.includes(mimetype);
 				if (!validMime) throw new Error(Message.PROVIDE_ALLOWED_FORMAT);
 
 				const imageName = getSerialForImage(filename);
-				const url = `uploads/${target}/${imageName}`;
+				const dir = `uploads/${target}`;
+				const url = `${dir}/${imageName}`;
+				mkdirSync(dir, { recursive: true });
 				const stream = createReadStream();
 
-				const result = await new Promise((resolve, reject) => {
+				await new Promise<void>((resolve, reject) => {
+					const ws = createWriteStream(url);
 					stream
-						.pipe(createWriteStream(url))
-						.on('finish', () => resolve(true))
-						.on('error', () => reject(false));
+						.on('error', (err) => { ws.destroy(); reject(err); })
+						.pipe(ws)
+						.on('finish', resolve)
+						.on('error', reject);
 				});
-				if (!result) throw new Error(Message.UPLOAD_FAILED);
 
 				uploadedImages[index] = url;
 			} catch (err) {

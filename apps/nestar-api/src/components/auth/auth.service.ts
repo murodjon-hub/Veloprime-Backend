@@ -27,7 +27,6 @@ export class AuthService {
     });
      
     delete payload.memberPassword;
-        console.log("payload:", payload);
         return await this.jwtService.signAsync(payload);
     }
 

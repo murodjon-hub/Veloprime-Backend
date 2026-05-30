@@ -14,7 +14,7 @@ import { LikeInput } from '../../libs/dto/like/like.input';
 import { LikeGroup } from '../../libs/enums/like.enum';
 import { LikeService } from '../like/like.service';
 import { Follower, Following, MeFollowed } from '../../libs/dto/follow/follow';
-import { lookupAuthMemberLiked } from '../../libs/config';
+import { lookupAuthMemberLiked, memberCounterDefaults } from '../../libs/config';
 
 @Injectable()
 export class MemberService {
@@ -33,16 +33,15 @@ export class MemberService {
 
 			result.accessToken = await this.authService.createToken(result);
 			return result;
-		} catch (err) {
+		} catch (err: any) {
 			console.log('Error, Service.model:', err.message);
 			throw new BadRequestException(Message.USED_MEMBER_NICK_OR_NICK);
 		}
 	}
 
 	public async login(input: LoginInput): Promise<Member> {
-		const { memberNick, memberPassword } = input;
 		const response: Member = await this.memberModel
-			.findOne({ memberNick: memberNick })
+			.findOne({ memberNick: input.memberNick })
 			.select('+memberPassword')
 			.exec();
 
@@ -55,7 +54,6 @@ export class MemberService {
 		const isMatch = await this.authService.comparePasswords(input.memberPassword, response.memberPassword);
 		if (!isMatch) throw new InternalServerErrorException(Message.WRONG_PASSWORD);
 		response.accessToken = await this.authService.createToken(response);
-
 		return response;
 	}
 
@@ -76,8 +74,13 @@ export class MemberService {
 				$in: [MemberStatus.ACTIVE, MemberStatus.BLOCK],
 			},
 		};
-		const targetMember = await this.memberModel.findOne(search).lean().exec();
+		const targetMember: any = await this.memberModel.findOne(search).lean().exec();
 		if (!targetMember) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
+
+		// Apply counter defaults for documents missing fields (lean() skips schema defaults)
+		const counters = ['memberProducts','memberArticles','memberFollowers','memberFollowings',
+			'memberPoints','memberLikes','memberViews','memberComments','memberRank','memberWarnings','memberBlocks'];
+		for (const key of counters) if (targetMember[key] == null) targetMember[key] = 0;
 
 		if (memberId) {
 			//record view
@@ -106,7 +109,7 @@ export class MemberService {
 
 	public async getAgents(memberId: ObjectId, input: AgentsInquiry): Promise<Members> {
 		const { text } = input.search;
-		const match: T = { memberType: MemberType.AGENT, memberStatus: MemberStatus.ACTIVE };
+		const match: T = { memberType: MemberType.MEMBER, memberStatus: MemberStatus.ACTIVE };
 		const sort: T = { [input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC };
 
 		if (text) match.memberNick = { $regex: new RegExp(text, 'i') };
@@ -116,10 +119,10 @@ export class MemberService {
 			.aggregate([
 				{ $match: match },
 				{ $sort: sort },
+				memberCounterDefaults,
 				{
 					$facet: {
 						list: [{ $skip: (input.page - 1) * input.limit }, { $limit: input.limit }, lookupAuthMemberLiked(memberId)],
-
 						metaCounter: [{ $count: 'total' }],
 					},
 				},
@@ -161,6 +164,7 @@ export class MemberService {
 			.aggregate([
 				{ $match: match },
 				{ $sort: sort },
+				memberCounterDefaults,
 				{
 					$facet: {
 						list: [{ $skip: (input.page - 1) * input.limit }, { $limit: input.limit }],
